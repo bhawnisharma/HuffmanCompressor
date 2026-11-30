@@ -5,6 +5,7 @@ import java.util.List;
 
 public class CompressionRecord {
     private int id;
+    private int userId;
     private String originalText;
     private String encodedBits;
     private int originalBits;
@@ -15,6 +16,8 @@ public class CompressionRecord {
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
+    public int getUserId() { return userId; }
+    public void setUserId(int userId) { this.userId = userId; }
     public String getOriginalText() { return originalText; }
     public void setOriginalText(String originalText) { this.originalText = originalText; }
     public String getEncodedBits() { return encodedBits; }
