@@ -9,6 +9,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,8 +17,8 @@ public class CompressionDAO {
 
     public int insertRecord(CompressionRecord r) {
         String sql1 = "INSERT INTO compression_records "
-                + "(original_text, encoded_bits, original_bits, compressed_bits, saved_percent) "
-                + "VALUES (?,?,?,?,?)";
+                + "(original_text, encoded_bits, original_bits, compressed_bits, saved_percent, user_id) "
+                + "VALUES (?,?,?,?,?,?)";
         String sql2 = "INSERT INTO code_table (record_id, symbol, frequency, huffman_code) "
                 + "VALUES (?,?,?,?)";
         try (Connection con = DBConnection.getConnection()) {
@@ -28,6 +29,11 @@ public class CompressionDAO {
                 ps.setInt(3, r.getOriginalBits());
                 ps.setInt(4, r.getCompressedBits());
                 ps.setDouble(5, r.getSavedPercent());
+                if (r.getUserId() > 0) {
+                    ps.setInt(6, r.getUserId());
+                } else {
+                    ps.setNull(6, Types.INTEGER);
+                }
                 ps.executeUpdate();
 
                 int id;
@@ -66,6 +72,21 @@ public class CompressionDAO {
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) list.add(mapRecord(rs));
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public List<CompressionRecord> getAllRecords(int userId) {
+        List<CompressionRecord> list = new ArrayList<>();
+        String sql = "SELECT * FROM compression_records WHERE user_id = ? ORDER BY created_at DESC";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(mapRecord(rs));
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }
@@ -112,9 +133,23 @@ public class CompressionDAO {
         }
     }
 
+    public boolean deleteRecord(int id, int userId) {
+        String sql = "DELETE FROM compression_records WHERE id = ? AND user_id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     private CompressionRecord mapRecord(ResultSet rs) throws SQLException {
         CompressionRecord r = new CompressionRecord();
         r.setId(rs.getInt("id"));
+        r.setUserId(rs.getInt("user_id"));
         r.setOriginalText(rs.getString("original_text"));
         r.setEncodedBits(rs.getString("encoded_bits"));
         r.setOriginalBits(rs.getInt("original_bits"));
